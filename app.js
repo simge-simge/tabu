@@ -247,9 +247,10 @@ function showRound(moveFocus = true) {
       <span class="word-category"><span aria-hidden="true">${category.icon}</span> ${category.name}</span>
       <div class="word-body">
         <h1 id="round-word" tabindex="-1" aria-live="polite"></h1>
-        <div id="forbidden" class="forbidden" hidden>
-          <p>Yasaklı kelimeler</p><ul></ul>
-        </div>
+        <table id="forbidden" class="forbidden" hidden>
+          <caption>Yasaklı kelimeler</caption>
+          <tbody></tbody>
+        </table>
       </div>
     </article>
     <footer class="round-actions">
@@ -275,13 +276,11 @@ function paintRound() {
   setText(app.querySelector('#round-word'), paused ? 'Tur duraklatıldı' : card.word);
   const forbidden = app.querySelector('#forbidden');
   forbidden.hidden = paused || card.forbidden_words.length === 0;
-  const list = forbidden.querySelector('ul');
-  list.replaceChildren();
+  const rows = forbidden.tBodies[0];
+  rows.replaceChildren();
   if (!forbidden.hidden) {
     for (const word of card.forbidden_words) {
-      const item = document.createElement('li');
-      item.textContent = word;
-      list.append(item);
+      rows.insertRow().insertCell().textContent = word;
     }
   }
   setText(app.querySelector('[data-action="pause"]'), paused ? 'Devam et' : 'Duraklat');

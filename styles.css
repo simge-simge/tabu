@@ -131,9 +131,10 @@ legend { padding: 0; margin-bottom: 14px; font-size: 1.25rem; font-weight: 800; 
 .word-category { display: flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid var(--ink); border-radius: 100px; background: var(--accent); font-size: .88rem; font-weight: 800; }
 .word-body { display: grid; align-content: center; gap: 22px; width: 100%; min-width: 0; padding-block: 15px; }
 .word-body h1 { font-size: clamp(1.9rem, 8vw, 4.65rem); line-height: 1.04; overflow-wrap: anywhere; text-wrap: balance; }
-.forbidden p { font-size: .85rem; font-weight: 800; }
-.forbidden ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0; margin: 9px 0 0; list-style: none; }
-.forbidden li { max-width: 100%; padding: 6px 10px; border: 1px solid #231d3240; border-radius: 8px; background: #fffdf8a8; font-size: clamp(.74rem, 2vw, .94rem); font-weight: 800; overflow-wrap: anywhere; }
+.forbidden { width: min(100%, 22rem); margin-inline: auto; table-layout: fixed; border: 1px solid #231d3240; border-spacing: 0; border-radius: 10px; background: #fffdf8a8; }
+.forbidden caption { margin-bottom: 8px; font-size: .85rem; font-weight: 800; }
+.forbidden td { padding: 5px 10px; font-size: .94rem; font-weight: 800; overflow-wrap: anywhere; }
+.forbidden tr + tr td { border-top: 1px solid #231d3240; }
 .round-actions { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 0 calc(9px + env(safe-area-inset-bottom, 0px)); background: #f8f5ee; }
 .score { min-height: 52px; border-color: var(--ink); box-shadow: 0 2px 0 var(--ink); }
 .score span { font-size: 1.48rem; line-height: .9; }
