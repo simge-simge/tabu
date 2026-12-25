@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ee">
+  <title>Tabu · Kelime Oyunu</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="site-header shell">
+    <div class="brand" aria-label="Tabu"><span class="brand-mark" aria-hidden="true">T</span> tabu<span aria-hidden="true">.</span></div>
+    <span class="site-label">Kelime oyunu</span>
+  </header>
+  <main id="app" class="shell" aria-busy="true">
+    <p class="notice">Kartlar yükleniyor…</p>
+  </main>
+  <dialog id="confirm-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
+    <form method="dialog">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-description"></p>
+      <div class="dialog-actions">
+        <button class="button ghost" value="cancel" autofocus>Vazgeç</button>
+        <button class="button danger" id="dialog-accept" value="confirm"></button>
+      </div>
+    </form>
+  </dialog>
+  <template id="rules-template">
+    <fieldset class="rules">
+      <legend>Tur süresi</legend>
+      <div class="durations">
+        <label><input type="radio" name="duration" value="30" required><span>30 sn</span></label>
+        <label><input type="radio" name="duration" value="60"><span>60 sn</span></label>
+        <label><input type="radio" name="duration" value="90"><span>90 sn</span></label>
+        <label><input type="radio" name="duration" value="120"><span>120 sn</span></label>
+      </div>
+      <div class="pass-setting">
+        <label for="pass-limit">Tur başına pas hakkı</label>
+        <select id="pass-limit" name="passLimit"></select>
+      </div>
+    </fieldset>
+  </template>
+  <noscript>Oynamak için JavaScript’i etkinleştirin.</noscript>
+</body>
+</html>
