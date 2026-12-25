@@ -5,6 +5,22 @@ const categories = [
   { id: '15_kelime', name: '15 Kelime', detail: 'En fazla 15 kelimeyle anlat.', icon: '15', color: 'yellow' },
 ];
 
+// The numbered route in oyun_tahtasi.pdf, indexed from Başla to Bitiş.
+// Each entry gives a column, row, and category index in the seven-by-seven artwork.
+const boardRoute = [
+  [0, 6, 0],
+  [1, 6, 0], [2, 6, 0], [3, 6, 0],
+  [4, 6, 1], [5, 6, 1], [6, 6, 1],
+  [6, 5, 2], [6, 4, 2], [6, 3, 2],
+  [6, 2, 3], [6, 1, 3], [6, 0, 3],
+  [5, 0, 1], [4, 0, 0], [3, 0, 0], [2, 0, 1], [1, 0, 1],
+  [0, 0, 2], [0, 1, 2], [0, 2, 3], [0, 3, 3],
+  [0, 4, 0], [1, 4, 0], [2, 4, 0], [3, 4, 1], [4, 4, 1],
+  [4, 3, 2], [4, 2, 2], [3, 2, 3], [2, 2, 3],
+  [2, 3],
+];
+const finishPosition = boardRoute.length - 1;
+
 const app = document.querySelector('#app');
 const dialog = document.querySelector('#confirm-dialog');
 const storageKey = 'tabu.game.v1';
@@ -54,6 +70,17 @@ function settingsForm(mode, moveFocus = true) {
       ${artwork()}
     </div>
     <form id="settings-form" class="panel setup-form">
+      ${editing ? '' : `<fieldset class="board-modes">
+        <legend>Oyun modu</legend>
+        <label class="board-mode">
+          <input type="radio" name="boardMode" value="physical" checked>
+          <span><strong>Basılı tahtayla</strong><small>Kategoriyi kendiniz seçin.</small></span>
+        </label>
+        <label class="board-mode">
+          <input type="radio" name="boardMode" value="digital">
+          <span><strong>Basılı tahta olmadan</strong><small>Tahtayı ve takım piyonlarını ekranda görün.</small></span>
+        </label>
+      </fieldset>`}
       <div id="rules"></div>
       ${editing ? '' : `<fieldset class="teams">
         <legend>Takımlar</legend>
@@ -81,6 +108,7 @@ function settingsForm(mode, moveFocus = true) {
   for (let limit = 0; limit <= 10; limit++) passLimit.add(new Option(limit, limit));
   passLimit.value = settings.passLimit;
 
+  if (!editing && draft?.mode === 'digital') form.elements.boardMode.value = 'digital';
   if (!editing && draft?.teams) {
     draft.teams.forEach(({ name, order }, index) => {
       form.elements[`team${index + 1}`].value = name;
@@ -90,7 +118,7 @@ function settingsForm(mode, moveFocus = true) {
 
   if (!editing) form.addEventListener('input', () => {
     clearTeamErrors(form);
-    draft = { settings: readSettings(form), teams: readTeamRows(form) };
+    draft = { mode: form.elements.boardMode.value, settings: readSettings(form), teams: readTeamRows(form) };
     save();
   });
 
@@ -101,7 +129,9 @@ function settingsForm(mode, moveFocus = true) {
     } else {
       const teams = readTeams(form);
       if (!teams) return;
-      game = { settings: readSettings(form), teams, turn: 0, roundNumber: 1, round: null, piles: {}, recent: [] };
+      const boardMode = form.elements.boardMode.value;
+      if (boardMode === 'digital') for (const team of teams) team.position = 0;
+      game = { mode: boardMode, settings: readSettings(form), teams, turn: 0, roundNumber: 1, round: null, piles: {}, recent: [] };
       draft = null;
     }
     save();
@@ -147,27 +177,31 @@ function readTeams(form) {
 }
 
 function showBoard(moveFocus = true) {
+  const digital = game.mode === 'digital';
+  const currentTeam = game.teams[game.turn];
+  const won = digital && currentTeam.position === finishPosition;
+  const nextCategory = digital ? categories[boardRoute[currentTeam.position][2]] : null;
   replaceScreen(`<section class="board">
     <div class="view-tools">
       <span class="turn-pill"><span class="turn-dot"></span><b id="board-team"></b></span>
       <div class="tool-actions">
-        <button class="button ghost" data-action="settings">Ayarlar</button>
+        ${won ? '' : '<button class="button ghost" data-action="settings">Ayarlar</button>'}
         <button class="button ghost" data-action="exit">Çıkış</button>
       </div>
     </div>
     <div class="board-heading">
-      <h1 tabindex="-1">Kategori seç</h1>
-      <p>${game.roundNumber}. tur <span aria-hidden="true">·</span> ${game.settings.duration} sn <span aria-hidden="true">·</span> ${game.settings.passLimit} pas hakkı</p>
+      <h1 tabindex="-1">${digital ? 'Oyun tahtası' : 'Kategori seç'}</h1>
+      ${won ? '' : `<p>${game.roundNumber}. tur <span aria-hidden="true">·</span> ${game.settings.duration} sn <span aria-hidden="true">·</span> ${game.settings.passLimit} pas hakkı</p>`}
     </div>
-    <div class="category-grid">
+    ${digital ? digitalBoard(nextCategory) : `<div class="category-grid">
       ${categories.map(({ id, name, detail, icon, color }) => `<button class="category ${color}" data-category="${id}">
         <span class="category-icon" aria-hidden="true">${icon}</span><span class="category-arrow" aria-hidden="true">↗</span>
         <strong>${name}</strong><span>${detail}</span>
       </button>`).join('')}
-    </div>
-    <ul class="team-totals" aria-label="Takım puanları"></ul>
+    </div>`}
+    <ul class="team-totals" aria-label="${digital ? 'Takım konumları ve puanları' : 'Takım puanları'}"></ul>
   </section>`, false);
-  app.querySelector('#board-team').textContent = `Sıra ${game.teams[game.turn].name} takımında`;
+  app.querySelector('#board-team').textContent = won ? `Kazanan takım: ${currentTeam.name}` : `Sıra ${currentTeam.name} takımında`;
   const totals = app.querySelector('.team-totals');
   for (const [index, team] of game.teams.entries()) {
     const item = document.createElement('li');
@@ -175,11 +209,48 @@ function showBoard(moveFocus = true) {
     const name = document.createElement('span');
     name.textContent = team.name;
     const points = document.createElement('strong');
-    points.textContent = `${team.points} puan`;
+    if (digital) {
+      const token = document.createElement('span');
+      token.className = `board-token token-${index}`;
+      token.textContent = index + 1;
+      token.setAttribute('aria-hidden', 'true');
+      item.append(token);
+    }
+    points.textContent = digital ? `${positionLabel(team.position)} · ${team.points} puan` : `${team.points} puan`;
     item.append(name, points);
     totals.append(item);
   }
   if (moveFocus) app.querySelector('h1').focus();
+}
+
+function positionLabel(position) {
+  if (position === 0) return 'Başla';
+  if (position === finishPosition) return 'Bitiş';
+  return `${position}. kare`;
+}
+
+function digitalBoard(category) {
+  const occupied = new Map();
+  for (const [index, team] of game.teams.entries()) {
+    if (!occupied.has(team.position)) occupied.set(team.position, []);
+    occupied.get(team.position).push(index);
+  }
+  return `<div class="digital-board ${category ? '' : 'board-finished'}">
+    ${category ? `<section class="board-turn panel" aria-label="Sıradaki tur">
+      <span class="word-category ${category.color}"><span aria-hidden="true">${category.icon}</span> ${category.name}</span>
+      <p>${category.detail}</p>
+      <button class="button primary" data-category="${category.id}">Turu başlat <span aria-hidden="true">→</span></button>
+    </section>` : ''}
+    <div class="board-map">
+      <img src="./oyun_tahtasi.png" width="1325" height="1325" alt="Başla ve Bitiş arasında 1’den 30’a numaralanmış kareleri gösteren oyun tahtası">
+      ${Array.from(occupied, ([position, teams]) => {
+        const [column, row] = boardRoute[position];
+        return `<div class="board-markers" aria-hidden="true" style="--marker-x: ${10.34 + column * 13.21}%; --marker-y: ${21.5 + row * 11.14}%">
+          ${teams.map((index) => `<span class="board-token token-${index}">${index + 1}</span>`).join('')}
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
 }
 
 function shuffled(ids) {
@@ -354,9 +425,16 @@ function score(action) {
 
 function finishRound(moveFocus = true) {
   if (dialog.open) dialog.close('cancel');
+  const team = game.teams[game.turn];
+  if (game.mode === 'digital') {
+    const { correct, violations } = game.round;
+    team.position = Math.min(finishPosition, Math.max(0, team.position + correct - violations));
+  }
   game.round = null;
-  game.turn = (game.turn + 1) % game.teams.length;
-  game.roundNumber++;
+  if (team.position !== finishPosition) {
+    game.turn = (game.turn + 1) % game.teams.length;
+    game.roundNumber++;
+  }
   save();
   showBoard(moveFocus);
 }
